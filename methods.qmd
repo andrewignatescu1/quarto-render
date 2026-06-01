@@ -1,95 +1,65 @@
 ---
-title: "Methods & Data Notes"
-subtitle: "Data provenance, processing decisions, and analytical approach"
+title: "Methods"
 ---
+
+This chapter records how the data was gathered, what was done to clean it, and how the book itself is built, so the analysis can be read with its limits in mind and reproduced if needed.
 
 ```{r setup}
+#| message: false
+#| warning: false
 source("R/load_data.R")
-library(dplyr)
 ```
 
-## Data source
+## Data provenance
 
-All data come from the **WHOOP 4.0** wearable worn continuously from `r format(min(cycles$date), "%B %d, %Y")` through `r format(max(cycles$date), "%B %d, %Y")`. Three CSV exports were used:
+All of the data comes from a single WHOOP 4.0 wearable, worn by one person from March 2023 to April 2024, and exported from the WHOOP app under Account, then My Data, then Export. The export arrives as three CSV files. The first, `physiological_cycles.csv`, holds one row per day with that morning's recovery score, heart rate variability, resting heart rate, day strain, and a summary of the previous night's sleep. The second, `sleeps.csv`, holds one row per sleep session, including naps, with the time spent in each stage. The third, `workouts.csv`, holds one row per training session with its heart rate zones and strain.
 
-| File | Content | Rows |
-|---|---|---|
-| `physiological_cycles.csv` | Daily recovery, HRV, RHR, strain, and embedded sleep summary | `r nrow(cycles_raw)` |
-| `sleeps.csv` | Individual sleep sessions including naps, with stage breakdown | `r nrow(sleeps_raw)` |
-| `workouts.csv` | Individual workout sessions with HR zones and strain | `r nrow(workouts_raw)` |
+After cleaning, the daily table covers `r nrow(cycles)` days, the sleep table `r nrow(main_sleeps)` main overnight sessions, and the workout table `r nrow(workouts)` sessions.
 
-Data were exported directly from the WHOOP app under *Account → My Data → Export*.
+## Cleaning and processing decisions
 
----
+A few decisions shaped the data before any plotting.
 
-## Processing decisions
+Days with no recovery score were dropped from the daily table, since recovery anchors most of the analysis and a day without it carries little here.
 
-**Physiological cycles.** Rows with missing `Recovery score %` were dropped (`r sum(is.na(cycles_raw[["Recovery score %"]]))` rows removed). Rows where RHR > 80 bpm appear in the raw data from a known multi-day anomaly period (late July 2023) and are retained in the dataset but filtered out of correlation plots where noted.
+A short anomalous stretch in late July 2023 shows resting heart rate climbing far above its usual range, almost certainly illness rather than a true resting value. Those days are kept in the data but set aside in the plots that compare heart rate variability against resting heart rate, where they would otherwise distort the relationship. Readings above 80 beats per minute are treated as this kind of artifact and filtered out of that scatter.
 
-**Sleeps.** The `sleeps.csv` file includes both overnight sleeps and naps (flagged via the `Nap` column). Naps are excluded from stage composition and sleep debt analyses but included in session counts.
+The sleep file mixes full overnight sleeps with naps. Naps are excluded from the stage composition and sleep debt views, since a short nap has a very different shape from a full night, but they remain in any plain session counts.
 
-**Workouts.** Activity names were consolidated from `r n_distinct(workouts_raw[["Activity name"]])` distinct labels into 5 groups (Swimming, Lifting, Running, Basketball, Other). The `Strength Trainer` label was merged into Lifting.
+The workout file used many different activity labels. These were consolidated into five groups: Swimming, Lifting, Running, Basketball, and Other, with the Strength Trainer label folded into Lifting. Of the 364 workouts, 269 are swims, which is why swimming carries the workout chapter.
 
-**Rolling means.** All 7-day rolling averages use `zoo::rollmean()` with `align = "right"` and `na.rm = TRUE`, meaning the value at day *t* reflects the mean of the current and previous 6 days with available data. The 28-day rolling means on the sleep page use the same approach.
-
----
+Every rolling average in the book is computed with the `rollmean` function from the zoo package, aligned to the right, meaning each value is the average of that day and the days just before it, never the days after. The recovery signals use a window of seven days; the sleep stage trends use a wider window of 28 nights, because sleep architecture drifts more slowly than the morning recovery signals.
 
 ## Analytical inspiration
 
-This project is modeled on the exploratory visualization approach in:
+The visual approach throughout is borrowed from *Functional Data Analysis with R* by Ciprian M. Crainiceanu and colleagues (2024), the textbook whose NHANES accelerometry chapter first suggested treating each day or each night as a single curve to be compared against others. The stacked composition view of sleep stages echoes the book's mortality composition plots, the multi panel rolling means echo its NHANES activity panels, the workout timing chart echoes its plots of movement across the time of day, and the strain against recovery scatter echoes its individual trajectory plots.
 
-> Goldsmith, J., Scheipl, F., Huang, L., Wrobel, J., Di, C., Gellar, J., ... & Crainiceanu, C. (2024). *Functional Data Analysis with R*. Chapman & Hall / CRC.
+## Rendering this book
 
-Specific techniques borrowed:
-- **Spaghetti + mean overlay** (Chapter 1 CD4 example) → Recovery & HRV page
-- **Stacked composition charts** (COVID mortality page) → Sleep stage composition
-- **Circadian timing plots** (NHANES MIMS page) → Workout timing analysis
-- **Scatter with smooth** (CD4 individual trajectory plots) → Strain vs. recovery scatter
+The book is written in Quarto and built into the `docs` folder, which GitHub Pages serves as the live site. To reproduce it, first install the R packages it relies on:
 
----
-
-## Rendering this site
-
-This is a **Quarto website** rendered with `quarto render` and deployed via GitHub Pages from the `docs/` folder.
-
-**R packages required:**
-
-```r
+``` r
 install.packages(c(
-  "tidyverse",
-  "lubridate",
-  "zoo",
-  "patchwork",
-  "ggridges",
-  "glue",
-  "htmltools",
-  "scales"
+  "tidyverse", "lubridate", "zoo",
+  "patchwork", "ggridges", "glue",
+  "htmltools", "scales"
 ))
 ```
 
-**To render locally:**
+Place the three CSV exports in the `data` folder:
 
-```bash
-# From the project root
+```         
+data/
+  physiological_cycles.csv
+  sleeps.csv
+  workouts.csv
+```
+
+Then render the whole book, or preview it live while editing:
+
+``` bash
 quarto render
-
-# Or preview with live reload
 quarto preview
 ```
 
----
-
-## Known limitations
-
-- WHOOP's HRV measurement uses a 5-minute morning calibration window, which can be sensitive to movement or breathing irregularities — single-day outliers should not be over-interpreted.
-- The sensor was removed during the late July 2023 anomaly period (RHR showing 120 bpm is a known artifact when the band is off but still recording).
-- Sleep stage classification is proprietary and not validated against polysomnography.
-- Workout start times are rounded to the hour in the export format.
-
----
-
-## Session info
-
-```{r session-info}
-sessionInfo()
-```
+The rendered site lands in `docs`. On GitHub, under Settings, then Pages, set the source to deploy from a branch, choose the `main` branch and the `docs` folder, and the book goes live.

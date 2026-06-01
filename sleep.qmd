@@ -1,23 +1,24 @@
 ---
 title: "Sleep"
-subtitle: "Stage composition, architecture trends, and sleep debt across 13 months"
 ---
 
+Sleep is not a single uniform state. Across a night the brain cycles repeatedly through distinct stages: light sleep, deep (slow wave) sleep, and REM, each doing different work. Light sleep is the bulk of the night and the bridge between the others. Deep sleep, also called slow wave sleep, is when the body does most of its physical repair, including tissue growth, hormone release, and immune maintenance. REM, the stage where most dreaming happens, is tied to memory consolidation. A healthy night moves through several full cycles of these stages, and the mix of them, what is called sleep architecture, says as much about recovery as the total hours do.
+
+WHOOP estimates how long each night was spent in each stage. This chapter treats every night as one observation and asks how that architecture held up across the thirteen months: how the stage mix shifted by season, whether deep and REM sleep trended in any direction, how efficiently nights were spent asleep, how much sleep debt accumulated, and finally whether a good night actually buys a better tomorrow.
+
 ```{r setup}
+#| message: false
+#| warning: false
 source("R/load_data.R")
 library(patchwork)
 library(tidyr)
 ```
 
-Sleep architecture — the nightly mix of light, deep (slow-wave), and REM sleep — reflects both physiological need and recovery quality. The analyses here treat each night as a functional observation and look at how the composition changed over time.
-
----
-
 ## Monthly sleep stage composition
 
-Modeled after the COVID mortality composition plots in the FDA textbook, this stacked bar chart shows how average nightly sleep stage proportions shifted month to month.
+The first question is how the nightly stage mix changed over the year. The chart below, modeled on the stacked composition plots the FDA textbook uses for COVID mortality data, stacks the four stages on top of each other for each month, so the full height of a bar is the average total night and each colored band is one stage's share of it. Only main overnight sleeps are counted. Naps are set aside, since a short afternoon nap has a very different architecture from a full night. Stacking is the right tool here because we care less about any single stage in isolation than about how the night was divided as a whole.
 
-```{r sleep-stack, fig.height=5, fig.cap="Average nightly minutes per sleep stage, stacked by month. Only main overnight sleeps are included (naps excluded). Note the higher awake time in winter months and the drop in all stages in March–April 2024, which reflects fewer tracked nights in those months."}
+```{r sleep_stack, fig.height=5, fig.cap="Average nightly minutes per sleep stage, stacked by month (main sleeps only). The drop in March and April 2024 reflects fewer tracked nights in those months."}
 
 monthly_sleep |>
   pivot_longer(cols = c(light_avg, deep_avg, rem_avg, awake_avg),
@@ -32,10 +33,10 @@ monthly_sleep |>
   geom_col(width = 25, color = "white", linewidth = 0.2) +
   scale_fill_manual(
     values = c(
-      "Light"       = "#B5D4F4",
-      "Deep (SWS)"  = "#3266ad",
-      "REM"         = "#1D9E75",
-      "Awake"       = "#D3D1C7"
+      "Light"      = "lightblue",
+      "Deep (SWS)" = "steelblue",
+      "REM"        = "forestgreen",
+      "Awake"      = "grey80"
     ),
     name = "Stage"
   ) +
@@ -45,16 +46,14 @@ monthly_sleep |>
     subtitle = "Average minutes per stage per night (main sleeps only)",
     x = NULL, y = "Minutes per night"
   ) +
-  theme_whoop()
+  theme_minimal()
 ```
-
----
 
 ## Deep sleep and REM over time
 
-Deep sleep (slow-wave sleep) is critical for physical recovery; REM is linked to cognitive consolidation. Here we track their 4-week rolling means separately.
+Two stages are worth following on their own. Deep (slow wave) sleep drives physical recovery, and REM drives cognitive consolidation, so their trends across the whole period are the most directly tied to training and stress. Because a single night is noisy, each series is smoothed with a rolling average taken over four weeks (28 nights), a wider window than the rolling average over seven days used for the recovery signals, since sleep architecture drifts more slowly than morning HRV. The result shows the underlying direction rather than swings from one night to the next.
 
-```{r deep-rem, fig.height=5, fig.cap="4-week rolling mean of nightly deep and REM sleep (minutes). Both series are smoothed to reduce nightly noise. Deep sleep shows a gradual upward trend through mid-2023; REM peaks in January 2024."}
+```{r deep_rem, fig.height=5, fig.cap="Rolling mean over 28 nights of nightly deep and REM sleep, in minutes."}
 
 main_sleeps |>
   filter(!is.na(deep_min), !is.na(rem_min)) |>
@@ -67,79 +66,73 @@ main_sleeps |>
   mutate(metric = recode(metric, deep_roll = "Deep (SWS)", rem_roll = "REM")) |>
   ggplot(aes(x = date, y = minutes, color = metric)) +
   geom_line(linewidth = 1.1, na.rm = TRUE) +
-  scale_color_manual(values = c("Deep (SWS)" = "#3266ad", "REM" = "#1D9E75"), name = NULL) +
+  scale_color_manual(values = c("Deep (SWS)" = "steelblue", "REM" = "forestgreen"), name = NULL) +
   scale_x_date(date_breaks = "2 months", date_labels = "%b '%y") +
   labs(
-    title    = "Deep sleep and REM — 28-day rolling mean",
-    subtitle = "Smoothed trajectories showing longer-term trends",
+    title    = "Deep sleep and REM, rolling mean over 28 nights",
+    subtitle = "Smoothed trajectories showing the underlying trends",
     x = NULL, y = "Minutes per night"
   ) +
-  theme_whoop()
+  theme_minimal()
 ```
 
----
+## Sleep efficiency
 
-## Sleep efficiency distribution
+Time in bed and time actually asleep are not the same thing. Sleep efficiency is the ratio of the two, minutes asleep divided by minutes in bed, written as a percentage, so it captures how much of the night was spent sleeping rather than lying awake. Above about 85% is generally considered healthy. The histogram buckets every night by its efficiency and marks that 85% line, showing how often nights cleared the threshold.
 
-Sleep efficiency = asleep time / time in bed. Values above 85% are generally considered good.
-
-```{r sleep-eff, fig.height=3.5, fig.cap="Distribution of sleep efficiency across all nights. The dashed line marks the 85% clinical threshold."}
+```{r sleep_eff, fig.height=3.5, fig.cap="Distribution of sleep efficiency across all nights, with the 85% threshold marked."}
 main_sleeps |>
   filter(!is.na(sleep_eff)) |>
   ggplot(aes(x = sleep_eff)) +
-  geom_histogram(binwidth = 3, fill = "#3266ad", color = "white", alpha = 0.8) +
-  geom_vline(xintercept = 85, linetype = "dashed", color = "#E24B4A", linewidth = 0.8) +
+  geom_histogram(binwidth = 3, fill = "steelblue", color = "white", alpha = 0.8) +
+  geom_vline(xintercept = 85, linetype = "dashed", color = "red", linewidth = 0.8) +
   annotate("text", x = 87, y = 40, label = "85% threshold",
-           color = "#E24B4A", size = 3.2, hjust = 0) +
+           color = "red", size = 3.2, hjust = 0) +
   labs(
     title    = "Sleep efficiency distribution",
     subtitle = "Percentage of time in bed actually asleep",
     x = "Sleep efficiency (%)", y = "Nights"
   ) +
-  theme_whoop()
+  theme_minimal()
 ```
 
----
+## Sleep debt
 
-## Sleep debt trajectory
+WHOOP also estimates sleep debt: how many minutes short of the night's calculated sleep need a given night fell. Small debts are normal and easily repaid. Sustained debt is what drags on recovery and performance. The chart plots each night's debt as a point, colored by how severe it was, with a rolling average over seven days drawn through them. Watching where the rolling line climbs is a way to spot stretches where sleep kept falling short, which tend to line up with the periods of low recovery from the previous chapter.
 
-WHOOP tracks cumulative sleep debt — how many minutes short of your sleep need you are. Sustained debt is associated with impaired recovery and performance.
-
-```{r sleep-debt, fig.height=4, fig.cap="Daily sleep debt (points, colored by magnitude) with 7-day rolling mean. Peaks in debt often correspond to low-recovery periods seen in the Recovery page."}
+```{r sleep_debt, fig.height=4, fig.cap="Daily sleep debt (points, colored by magnitude) with a rolling mean over 7 days, shown in black."}
 main_sleeps |>
   filter(!is.na(sleep_debt)) |>
   arrange(date) |>
   mutate(
-    debt_roll   = rollmean(sleep_debt, 7, fill = NA, align = "right", na.rm = TRUE),
-    debt_zone   = case_when(
-      sleep_debt <= 30  ~ "Low",
-      sleep_debt <= 90  ~ "Moderate",
-      TRUE              ~ "High"
+    debt_roll = rollmean(sleep_debt, 7, fill = NA, align = "right", na.rm = TRUE),
+    debt_zone = case_when(
+      sleep_debt <= 30 ~ "Low",
+      sleep_debt <= 90 ~ "Moderate",
+      TRUE             ~ "High"
     ) |> factor(levels = c("Low", "Moderate", "High"))
   ) |>
   ggplot(aes(x = date)) +
   geom_point(aes(y = sleep_debt, color = debt_zone), alpha = 0.35, size = 1.1) +
-  geom_line(aes(y = debt_roll), color = "#111", linewidth = 0.9, na.rm = TRUE) +
+  geom_line(aes(y = debt_roll), color = "black", linewidth = 0.9, na.rm = TRUE) +
   scale_color_manual(
-    values = c(Low = "#1D9E75", Moderate = "#BA7517", High = "#E24B4A"),
+    values = c(Low = "forestgreen", Moderate = "goldenrod", High = "red"),
     name = "Debt level"
   ) +
   scale_x_date(date_breaks = "2 months", date_labels = "%b '%y") +
   labs(
     title    = "Sleep debt over time",
-    subtitle = "Minutes below nightly sleep need · 7-day rolling mean in black",
+    subtitle = "Minutes below nightly sleep need · rolling mean over 7 days in black",
     x = NULL, y = "Sleep debt (min)"
   ) +
-  theme_whoop()
+  theme_minimal()
 ```
 
----
+## Sleep performance versus next day recovery
 
-## Sleep performance vs. next-day recovery
+This is the question the whole chapter builds toward: does a better night actually predict a better tomorrow? Answering it means lining up each night's sleep with the following morning's recovery score, since tonight's sleep should affect tomorrow's readiness, not today's. Each point below is one night, with its sleep performance on the horizontal axis and the next day's recovery on the vertical, plus a straight trend line through them. A positive slope would mean better sleep tends to precede better recovery.
 
-Does better sleep tonight predict better recovery tomorrow? We join sleep performance to the *following* day's recovery score.
-
-```{r sleep-recovery-lag, fig.height=4.5, fig.cap="Sleep performance (%) on the x-axis vs. next-day recovery score on the y-axis. Each point is one night. The positive trend suggests sleep quality does predict next-day readiness, but with substantial scatter — recovery is multifactorial."}
+```{r sleep_recovery_lag, fig.height=4.5, fig.cap="Sleep performance (%) versus next day recovery score. Each point is one night."}
 
 sleep_lag <- main_sleeps |>
   filter(!is.na(sleep_perf)) |>
@@ -152,18 +145,18 @@ sleep_lag_cor <- cor(sleep_lag$sleep_perf, sleep_lag$recovery, use = "complete.o
 
 ggplot(sleep_lag, aes(x = sleep_perf, y = recovery, color = rec_zone)) +
   geom_point(alpha = 0.45, size = 1.8, shape = 16) +
-  geom_smooth(method = "lm", se = TRUE, color = "#111", linewidth = 0.8,
+  geom_smooth(method = "lm", se = TRUE, color = "black", linewidth = 0.8,
               fill = "grey85", alpha = 0.5) +
   scale_color_manual(
-    values = c(Green = "#1D9E75", Yellow = "#BA7517", Red = "#E24B4A"),
-    name = "Next-day zone"
+    values = c(Green = "forestgreen", Yellow = "goldenrod", Red = "red"),
+    name = "Next day zone"
   ) +
   labs(
-    title    = "Sleep performance → next-day recovery",
+    title    = "Sleep performance versus next day recovery",
     subtitle = paste0("Pearson r = ", sleep_lag_cor),
-    x = "Sleep performance (%)", y = "Next-day recovery (%)"
+    x = "Sleep performance (%)", y = "Next day recovery (%)"
   ) +
-  theme_whoop()
+  theme_minimal()
 ```
 
-> **r = `r sleep_lag_cor`** — a modest positive correlation. Sleep quality is one of the strongest predictors of next-day recovery among the variables tracked here.
+> **r = `r sleep_lag_cor`**. A modest positive correlation: among everything tracked here, sleep quality is one of the stronger predictors of next day recovery.

@@ -1,0 +1,174 @@
+---
+title: "Workouts"
+---
+
+Of the 364 workouts in this data, 269 are swimming sessions, so swimming is not just one activity among several. It is the training load. That makes the workouts the natural place to ask the question the whole book is built around: how training and recovery relate to each other. This chapter looks at what was trained and how often, when in the day each activity happened, how swimming volume and intensity moved across the year, and finally whether the body's recovery on a given morning had any bearing on how hard that day's swim turned out to be.
+
+```{r setup}
+#| message: false
+#| warning: false
+source("R/load_data.R")
+library(patchwork)
+```
+
+## Activity breakdown
+
+The starting point is simply what kinds of training happened and in what proportion. The chart counts every session by activity type and lays them out as horizontal bars, longest at the top, with the exact count printed at the end of each bar. The picture is lopsided on purpose: swimming dwarfs everything else, and the lifting, running, basketball, and other sessions fill in around it.
+
+```{r activity_bar, fig.height=3.5, fig.cap="Total sessions by activity type across the thirteen months."}
+workouts |>
+  count(activity_grp) |>
+  mutate(activity_grp = fct_reorder(activity_grp, n)) |>
+  ggplot(aes(x = n, y = activity_grp, fill = activity_grp)) +
+  geom_col(alpha = 0.85, width = 0.65) +
+  geom_text(aes(label = n), hjust = 0, size = 3.5) +
+  scale_fill_manual(values = c(
+    Swimming = "steelblue", Lifting = "forestgreen", Running = "goldenrod",
+    Basketball = "mediumpurple", Other = "grey50"
+  )) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "Total sessions by activity", x = "Sessions", y = NULL) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+## Workout timing: when do you train?
+
+The FDA textbook plots circadian patterns in the NHANES activity data, looking at how movement is distributed across the hours of the day. The same idea applies cleanly to workout start times. Counting how many swimming and weightlifting sessions began in each hour shows the daily rhythm of training. Swimming splits into two clear peaks, one early in the morning and one in the mid afternoon, which matches a schedule of morning and afternoon practices. Weightlifting, by contrast, sits almost entirely in the early evening.
+
+```{r workout_timing, fig.height=4.5, fig.cap="Session count by hour of day for swimming and weightlifting."}
+workouts |>
+  filter(activity_grp %in% c("Swimming", "Lifting"), !is.na(workout_hour)) |>
+  count(activity_grp, workout_hour) |>
+  ggplot(aes(x = workout_hour, y = n, fill = activity_grp)) +
+  geom_col(position = "dodge", alpha = 0.85, width = 0.8) +
+  scale_fill_manual(values = c(Swimming = "steelblue", Lifting = "forestgreen"), name = NULL) +
+  scale_x_continuous(
+    breaks = c(0, 5, 6, 9, 12, 15, 17, 20),
+    labels = c("12am", "5am", "6am", "9am", "12pm", "3pm", "5pm", "8pm")
+  ) +
+  labs(
+    title    = "Workout start time by activity",
+    subtitle = "Swimming peaks at 5am and 3pm; weightlifting at 5pm",
+    x = "Hour of day", y = "Sessions"
+  ) +
+  theme_minimal()
+```
+
+## Swimming: monthly volume
+
+Two things can change month to month: how often the swims happened, and how long each one lasted. This chart shows both at once. The bars track the number of sessions per month, read against the right axis, while the line tracks the average duration of a session, read against the left axis. The contrast is the point: duration stays fairly flat, around 95 to 105 minutes a session, while the count of sessions rises and falls, peaking through the spring and summer of 2023.
+
+```{r swim_volume, fig.height=4, fig.cap="Monthly swimming session count (bars) and average session duration (line)."}
+workouts |>
+  filter(activity_grp == "Swimming") |>
+  group_by(month) |>
+  summarise(
+    sessions     = n(),
+    avg_duration = mean(duration_min, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  ggplot(aes(x = month)) +
+  geom_col(aes(y = sessions * 5), fill = "steelblue", alpha = 0.3, width = 25) +
+  geom_line(aes(y = avg_duration), color = "steelblue", linewidth = 1.2) +
+  geom_point(aes(y = avg_duration), color = "steelblue", size = 2.5) +
+  scale_x_date(date_breaks = "2 months", date_labels = "%b '%y") +
+  scale_y_continuous(
+    name = "Avg duration (min)",
+    sec.axis = sec_axis(~ . / 5, name = "Sessions (bars)")
+  ) +
+  labs(
+    title    = "Monthly swimming volume",
+    subtitle = "Bars = session count (right axis) · Line = avg duration (left axis)",
+    x = NULL
+  ) +
+  theme_minimal()
+```
+
+## Heart rate zones during swimming
+
+Total training time says nothing about how hard that time was. Heart rate zones do. WHOOP splits each session into five intensity bands, from Zone 1 (very light) up to Zone 5 (maximal effort), and records how much of the session fell in each. Averaging that across all swims shows the typical intensity profile of a session. The bars below give the average share of session time in each zone, with the percentage printed above each. The weight sits in the middle, in the aerobic and tempo zones, with only brief visits to the hardest efforts in zones 4 and 5.
+
+```{r hr_zones, fig.height=4, fig.cap="Average percentage of swimming session time spent in each heart rate zone. Zone 1 is very light, Zone 5 is maximal effort."}
+workouts |>
+  filter(activity_grp == "Swimming", !is.na(z1)) |>
+  summarise(
+    `Zone 1` = mean(z1, na.rm = TRUE),
+    `Zone 2` = mean(z2, na.rm = TRUE),
+    `Zone 3` = mean(z3, na.rm = TRUE),
+    `Zone 4` = mean(z4, na.rm = TRUE),
+    `Zone 5` = mean(z5, na.rm = TRUE)
+  ) |>
+  pivot_longer(everything(), names_to = "zone", values_to = "pct") |>
+  mutate(zone = factor(zone, levels = paste("Zone", 1:5))) |>
+  ggplot(aes(x = zone, y = pct, fill = zone)) +
+  geom_col(alpha = 0.85, width = 0.6) +
+  geom_text(aes(label = paste0(round(pct), "%")), vjust = 0, size = 3.5) +
+  scale_fill_manual(values = c(
+    "Zone 1" = "lightblue", "Zone 2" = "steelblue",
+    "Zone 3" = "forestgreen", "Zone 4" = "goldenrod", "Zone 5" = "red"
+  )) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(
+    title    = "Average HR zone distribution for swimming",
+    subtitle = "Percentage of session time in each zone",
+    x = NULL, y = "% of session time"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+## Strain versus same day recovery
+
+This is the chapter's version of the question the book keeps returning to. If recovery is meant to signal how ready the body is for stress, then on better recovered mornings you might expect harder training, and on worse mornings, easier sessions. The scatter tests that directly for swimming. Each point is one swim, placed by that day's recovery score on the horizontal axis and the session's strain on the vertical, with the size of the point showing how long the swim lasted and the color showing the recovery zone. A straight trend line runs through them. If readiness drove effort, the line would slope upward.
+
+```{r strain_recovery, fig.height=5, fig.cap="Each point is a swimming session. Horizontal axis is same day recovery, vertical axis is session strain, point size is duration, color is recovery zone."}
+swim_data <- workouts |>
+  filter(activity_grp == "Swimming", !is.na(w_strain), !is.na(recovery))
+
+swim_cor <- cor(swim_data$recovery, swim_data$w_strain, use = "complete.obs") |> round(3)
+
+ggplot(swim_data, aes(x = recovery, y = w_strain, color = rec_zone,
+                       size = duration_min)) +
+  geom_point(alpha = 0.5, shape = 16) +
+  geom_smooth(method = "lm", se = TRUE, color = "black", linewidth = 0.8,
+              fill = "grey85", alpha = 0.4, inherit.aes = FALSE,
+              aes(x = recovery, y = w_strain)) +
+  scale_color_manual(
+    values = c(Green = "forestgreen", Yellow = "goldenrod", Red = "red"),
+    name = "Recovery zone"
+  ) +
+  scale_size_continuous(name = "Duration (min)", range = c(1.5, 6), breaks = c(60, 90, 120)) +
+  labs(
+    title    = "Swim session strain versus same day recovery",
+    subtitle = paste0("Pearson r = ", swim_cor, ", nearly zero correlation"),
+    x = "Recovery score (%)", y = "Session strain"
+  ) +
+  theme_minimal()
+```
+
+::: callout-note
+**r = `r swim_cor`**. Essentially no relationship between how recovered the body was and how hard the swim turned out. This is common in competitive swimmers, who follow a fixed training program and tend to push through whatever the readiness signals say that morning.
+:::
+
+## Session strain distribution
+
+Stepping back from swimming alone to all training, the strain score puts every session on a single scale from 0 to 21, where higher means more cardiovascular load. The histogram buckets every workout by its strain and colors each by activity, showing both the overall spread of how demanding sessions were and which activities sat where on that scale.
+
+```{r strain_hist, fig.height=3.5, fig.cap="Distribution of session strain across all workouts, colored by activity. WHOOP strain runs on a 0 to 21 scale."}
+workouts |>
+  filter(!is.na(w_strain)) |>
+  ggplot(aes(x = w_strain, fill = activity_grp)) +
+  geom_histogram(binwidth = 1, color = "white", alpha = 0.85) +
+  scale_fill_manual(values = c(
+    Swimming = "steelblue", Lifting = "forestgreen", Running = "goldenrod",
+    Basketball = "mediumpurple", Other = "grey50"
+  ), name = "Activity") +
+  labs(
+    title    = "Workout strain distribution",
+    subtitle = "WHOOP strain score (0 to 21 scale)",
+    x = "Session strain", y = "Sessions"
+  ) +
+  theme_minimal()
+```
+
