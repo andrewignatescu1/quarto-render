@@ -189,10 +189,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#what-this-book-is-about" id="toc-what-this-book-is-about" class="nav-link active" data-scroll-target="#what-this-book-is-about"><span class="header-section-number">0.1</span> What this book is about</a></li>
   <li><a href="#about-the-data" id="toc-about-the-data" class="nav-link" data-scroll-target="#about-the-data"><span class="header-section-number">0.2</span> About the data</a></li>
-  <li><a href="#at-a-glance" id="toc-at-a-glance" class="nav-link" data-scroll-target="#at-a-glance"><span class="header-section-number">0.3</span> At a glance</a></li>
-  <li><a href="#recovery-over-time" id="toc-recovery-over-time" class="nav-link" data-scroll-target="#recovery-over-time"><span class="header-section-number">0.4</span> Recovery over time</a></li>
-  <li><a href="#recovery-zone-distribution" id="toc-recovery-zone-distribution" class="nav-link" data-scroll-target="#recovery-zone-distribution"><span class="header-section-number">0.5</span> Recovery zone distribution</a></li>
-  <li><a href="#whats-in-each-section" id="toc-whats-in-each-section" class="nav-link" data-scroll-target="#whats-in-each-section"><span class="header-section-number">0.6</span> What’s in each section</a></li>
   </ul>
 </nav>
     </div>
@@ -202,7 +198,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">13 Months on a WHOOP</h1>
-<p class="subtitle lead">13 months of physiological data — March 2023 to April 2024</p>
+<p class="subtitle lead">An exploratory analysis of personal physiological data</p>
 </div>
 
 
@@ -231,38 +227,29 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div class="cell">
-<details class="code-fold">
-<summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/load_data.R"</span>)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(patchwork)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggridges)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
 <section id="what-this-book-is-about" class="level2" data-number="0.1">
 <h2 data-number="0.1" class="anchored" data-anchor-id="what-this-book-is-about"><span class="header-section-number">0.1</span> What this book is about</h2>
-<p>WHOOP is a wrist-worn wearable that, unlike a typical step counter, focuses on the body’s <strong>recovery</strong> rather than its activity. Each night it measures heart rate, heart rate variability, and sleep; each morning it produces a single recovery score meant to summarize how ready the body is to take on stress. This book explores thirteen months of that data, from March 2023 to April 2024. This data is collected from a single person wearing a WHOOP 4.0 through a period of regular swimming training.</p>
-<p>Most physiological studies pool thousands of people to find patterns across a population. The NHANES accelerometry data from chapter 1 of the <em>Functional Data Analysis with R</em> inspired the visual style used here, for example, draws on many participants at once. This project is the opposite: one individual, measured densely over more than a year. The question that motivates it is simple. As swimming training rose and fell, did the body’s readiness signals, resting heart rate and heart rate variability, move along with it? Along the way we also look at how sleep is structured, how recovery is distributed across the week, and whether a good night’s sleep actually predicts a better next day.</p>
-<hr>
+<p>WHOOP is a wearable, worn on the wrist, that unlike a typical step counter focuses on the body’s <em>recovery</em> rather than its activity. Each night it measures heart rate, heart rate variability, and sleep; each morning it produces a single recovery score meant to summarize how ready the body is to take on stress. This book explores thirteen months of that data, from March 2023 to April 2024, collected from a single person wearing a WHOOP 4.0 through a period of regular swimming training.</p>
+<p>Most physiological studies pool thousands of people to find patterns across a population. The NHANES accelerometry data that inspired the visual style used here, for example, draws on many participants at once. This project is the opposite: one individual, measured densely over more than a year. The question that motivates it is simple: as swimming training rose and fell, did the body’s readiness signals, resting heart rate and heart rate variability, move along with it? Along the way we also look at how sleep is structured, how recovery is distributed across the week, and whether a good night’s sleep actually predicts a better next day.</p>
 </section>
 <section id="about-the-data" class="level2" data-number="0.2">
 <h2 data-number="0.2" class="anchored" data-anchor-id="about-the-data"><span class="header-section-number">0.2</span> About the data</h2>
-<p>The data was exported directly from the WHOOP app, under <em>Account → My Data → Export</em>. WHOOP returns it as three separate CSV files, each capturing a different slice of the same thirteen months.</p>
+<p>The data was exported directly from the WHOOP app, under <em>Account, then My Data, then Export</em>. WHOOP returns it as three separate CSV files, each capturing a different slice of the same thirteen months.</p>
 <p>The first, <code>physiological_cycles.csv</code>, is the daily summary. Each row is one day and carries the morning recovery score, heart rate variability, resting heart rate, the day’s strain, and a summary of the previous night’s sleep. This is the backbone of most of the analysis that follows.</p>
-<p>The second, <code>sleeps.csv</code>, breaks sleep down to the level of individual sessions. Every overnight sleep, and every nap, appears as its own row, with the time spent in each sleep stage. Where the daily file gives one number per night, this file shows how that night was built.</p>
-<p>The third, <code>workouts.csv</code>, records individual training sessions, each with its heart rate zones and strain. Over the thirteen months this is dominated by swimming, which is what makes the training-versus-recovery question worth asking in the first place.</p>
-<p>The visual approach throughout, overlaying individual trajectories on smoothed averages, and plotting patterns across the time of day, is borrowed from <em>Functional Data Analysis with R</em> (Goldsmith et al., 2024), the same textbook whose NHANES accelerometry chapter inspired this project.</p>
+<p>The second, <code>sleeps.csv</code>, breaks sleep down to the level of individual sessions. Every overnight sleep, including every nap, appears as its own row, with the time spent in each sleep stage. Where the daily file gives one number per night, this file shows how that night was built.</p>
+<p>The third, <code>workouts.csv</code>, records individual training sessions, each with its heart rate zones and strain. Over the thirteen months this is dominated by swimming, which is what makes the training versus recovery question worth asking in the first place.</p>
+<p>The visual approach throughout, overlaying individual trajectories on smoothed averages and plotting patterns across the time of day, is borrowed from <em>Functional Data Analysis with R</em> (Goldsmith et al., 2024), the same textbook whose NHANES accelerometry chapter inspired this project.</p>
 <p>Before going further, it helps to load the data and see what we are working with:</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/load_data.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/load_data.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">glimpse</span>(cycles)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">glimpse</span>(cycles)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Rows: 317
@@ -308,146 +295,6 @@ $ rec_zone      &lt;fct&gt; Green, Green, Yellow, Green, Green, Yellow, Yellow, 
 </div>
 </div>
 <p>In total the cleaned data covers 317 days of recovery records, 312 overnight sleep sessions, and 381 workouts.</p>
-</section>
-<section id="at-a-glance" class="level2" data-number="0.3">
-<h2 data-number="0.3" class="anchored" data-anchor-id="at-a-glance"><span class="header-section-number">0.3</span> At a glance</h2>
-<div class="cell">
-<div class="cell-output-display">
-<div class="metric-grid">
-  <div class="metric-card blue">
-    <div class="label">Days tracked</div>
-    <div class="value">317</div>
-    <div class="sub">Mar 2023 – Apr 2024</div>
-  </div>
-  <div class="metric-card green">
-    <div class="label">Avg recovery</div>
-    <div class="value">51%</div>
-    <div class="sub">on the WHOOP 0–100 scale</div>
-  </div>
-  <div class="metric-card blue">
-    <div class="label">Avg HRV</div>
-    <div class="value">83 ms</div>
-    <div class="sub">resting baseline</div>
-  </div>
-  <div class="metric-card red">
-    <div class="label">Avg RHR</div>
-    <div class="value">51 bpm</div>
-    <div class="sub">resting heart rate</div>
-  </div>
-  <div class="metric-card amber">
-    <div class="label">Total workouts</div>
-    <div class="value">381</div>
-    <div class="sub">280 swimming sessions</div>
-  </div>
-  <div class="metric-card green">
-    <div class="label">Peak HRV</div>
-    <div class="value">158 ms</div>
-    <div class="sub">Oct 29, 2023</div>
-  </div>
-</div>
-</div>
-</div>
-<hr>
-</section>
-<section id="recovery-over-time" class="level2" data-number="0.4">
-<h2 data-number="0.4" class="anchored" data-anchor-id="recovery-over-time"><span class="header-section-number">0.4</span> Recovery over time</h2>
-<p>The plot below shows daily recovery scores with a 7-day rolling mean smoothing out day-to-day noise — analogous to the functional mean estimators in Chapter 1 of the FDA textbook.</p>
-<div class="cell">
-<details class="code-fold">
-<summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(cycles, <span class="fu">aes</span>(<span class="at">x =</span> date)) <span class="sc">+</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">y =</span> recovery, <span class="at">color =</span> rec_zone), <span class="at">alpha =</span> <span class="fl">0.45</span>, <span class="at">size =</span> <span class="fl">1.2</span>, <span class="at">shape =</span> <span class="dv">16</span>) <span class="sc">+</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> recovery_7), <span class="at">color =</span> <span class="st">"#111111"</span>, <span class="at">linewidth =</span> <span class="fl">0.9</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">values =</span> <span class="fu">c</span>(<span class="at">Green =</span> <span class="st">"#1D9E75"</span>, <span class="at">Yellow =</span> <span class="st">"#BA7517"</span>, <span class="at">Red =</span> <span class="st">"#E24B4A"</span>),</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">name =</span> <span class="st">"Zone"</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"2 months"</span>, <span class="at">date_labels =</span> <span class="st">"%b '%y"</span>) <span class="sc">+</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">100</span>), <span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">33</span>, <span class="dv">67</span>, <span class="dv">100</span>)) <span class="sc">+</span></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="fu">c</span>(<span class="dv">34</span>, <span class="dv">67</span>), <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">color =</span> <span class="st">"grey70"</span>, <span class="at">linewidth =</span> <span class="fl">0.4</span>) <span class="sc">+</span></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">title    =</span> <span class="st">"Daily recovery score"</span>,</span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="st">"7-day rolling mean overlaid in black"</span>,</span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Recovery (%)"</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_whoop</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="index_files/figure-html/recovery-overview-1.png" class="img-fluid figure-img" width="672"></p>
-<figcaption>Daily recovery (points) with 7-day rolling mean (line). Color encodes WHOOP recovery zones: green ≥ 67%, yellow 34–66%, red &lt; 34%.</figcaption>
-</figure>
-</div>
-</div>
-</div>
-<hr>
-</section>
-<section id="recovery-zone-distribution" class="level2" data-number="0.5">
-<h2 data-number="0.5" class="anchored" data-anchor-id="recovery-zone-distribution"><span class="header-section-number">0.5</span> Recovery zone distribution</h2>
-<div class="cell">
-<details class="code-fold">
-<summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>cycles <span class="sc">|&gt;</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(rec_zone)) <span class="sc">|&gt;</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(month, rec_zone) <span class="sc">|&gt;</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(month) <span class="sc">|&gt;</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">pct =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> month, <span class="at">y =</span> pct, <span class="at">fill =</span> rec_zone)) <span class="sc">+</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">width =</span> <span class="dv">25</span>) <span class="sc">+</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">values =</span> <span class="fu">c</span>(<span class="at">Green =</span> <span class="st">"#1D9E75"</span>, <span class="at">Yellow =</span> <span class="st">"#BA7517"</span>, <span class="at">Red =</span> <span class="st">"#E24B4A"</span>),</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">name =</span> <span class="st">"Zone"</span></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"2 months"</span>, <span class="at">date_labels =</span> <span class="st">"%b '%y"</span>) <span class="sc">+</span></span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span>percent) <span class="sc">+</span></span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">title    =</span> <span class="st">"Monthly recovery zone composition"</span>,</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="st">"Stack shows proportion of Green / Yellow / Red days per month"</span>,</span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Proportion of days"</span></span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_whoop</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="index_files/figure-html/zone-dist-1.png" class="img-fluid figure-img" width="672"></p>
-<figcaption>Monthly proportion of days in each recovery zone, showing how readiness varied across the year.</figcaption>
-</figure>
-</div>
-</div>
-</div>
-<hr>
-</section>
-<section id="whats-in-each-section" class="level2" data-number="0.6">
-<h2 data-number="0.6" class="anchored" data-anchor-id="whats-in-each-section"><span class="header-section-number">0.6</span> What’s in each section</h2>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th>Page</th>
-<th>Content</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><a href="./recovery.html">Recovery &amp; HRV</a></td>
-<td>HRV trajectories, RHR trends, strain relationship</td>
-</tr>
-<tr class="even">
-<td><a href="./sleep.html">Sleep</a></td>
-<td>Stage composition, sleep debt, consistency</td>
-</tr>
-<tr class="odd">
-<td><a href="./workouts.html">Workouts</a></td>
-<td>Swim analysis, timing patterns, HR zones</td>
-</tr>
-<tr class="even">
-<td><a href="./methods.html">Methods</a></td>
-<td>Data provenance, smoothing approach, notes</td>
-</tr>
-</tbody>
-</table>
 
 
 </section>
